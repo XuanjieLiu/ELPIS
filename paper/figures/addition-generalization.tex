@@ -1,0 +1,116 @@
+% Standalone Figure 2. Compile in this directory to regenerate the PDF.
+% Both CSVs are built from the October paired runs by paper/reproduce.py.
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet,pgfplots,pgfplotstable}
+\renewcommand{\familydefault}{\sfdefault}
+\usepgfplotslibrary{fillbetween}
+\usetikzlibrary{arrows.meta,calc}
+\pgfplotsset{compat=1.18}
+\definecolor{ink}{HTML}{273540}
+\definecolor{muted}{HTML}{51616C}
+\definecolor{rule}{HTML}{DCE3E7}
+\definecolor{elpisGreen}{HTML}{427D59}
+\definecolor{baselineRed}{HTML}{AC525D}
+\definecolor{closureBlue}{HTML}{4A639B}
+\definecolor{dots}{HTML}{1616F8}
+\definecolor{predcode}{HTML}{E4D9F0}
+\definecolor{refcode}{HTML}{D5E8F7}
+\pgfplotstableread[col sep=comma]{addition-generalization.csv}\scores
+\pgfplotstableread[col sep=comma]{addition-closure.csv}\closurescores
+% Row 2 is the 30% point in the 10%-90% sweep.
+\newcommand{\labelthirty}[2]{%
+  \pgfplotstablegetelem{2}{#2}\of{#1}%
+  \pgfmathprintnumber[fixed,precision=1,fixed zerofill,assume math mode=true]{\pgfplotsretval}\%}
+\newcommand{\sdband}[3]{%
+  \addplot[draw=none,name path=upper#1,forget plot]
+    table[x=train_pct,y expr=\thisrow{#1_mean_pct}+\thisrow{#1_sd_pp}]{#3};
+  \addplot[draw=none,name path=lower#1,forget plot]
+    table[x=train_pct,y expr=\thisrow{#1_mean_pct}-\thisrow{#1_sd_pp}]{#3};
+  \addplot[draw=none,fill=#2,fill opacity=.20,forget plot]
+    fill between[of=upper#1 and lower#1];
+}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily,text=ink,
+  panel/.style={anchor=west,inner sep=0pt,font=\bfseries\fontsize{10.5}{12}\selectfont},
+  labeltext/.style={font=\sffamily\small,inner sep=1pt},
+  card/.style={draw=ink,fill=white,line width=.65pt,minimum size=7.1mm,inner sep=0pt},
+  flow/.style={-{Stealth[length=1.45mm,width=1.2mm]},draw=ink,line width=.6pt},
+  code/.style={draw=ink,line width=.6pt,inner xsep=5pt,minimum height=6.1mm}
+]
+  \node[panel] at (0,.06) {A};
+  \node[panel] at (6.46,.06) {B};
+  \draw[rule,line width=.45pt] (6.13,.20) -- (6.13,-4.22);
+
+  % Follow the held-out example shown in Figure 1A.
+  \node[labeltext] at (1.23,-.63) {Addend images};
+  \node[labeltext] at (4.65,-.63) {True sum image};
+  \node[card] (one) at (.57,-1.26) {};
+  \node[card] (four) at (1.89,-1.26) {};
+  \node[card] (five) at (4.65,-1.26) {};
+  \foreach \tile in {four,five}{
+    \foreach \x in {-1.4,1.4}\foreach \y in {-1.4,1.4}
+      \fill[dots] ($(\tile.center)+(\x mm,\y mm)$) circle (.42mm);
+  }
+  \foreach \tile in {one,five} \fill[dots] (\tile.center) circle (.42mm);
+
+  \node[inner sep=1pt] (eone) at (.57,-2.18) {$e_1$};
+  \node[inner sep=1pt] (efour) at (1.89,-2.18) {$e_4$};
+  \draw[flow] (one) -- (eone);
+  \draw[flow] (four) -- (efour);
+  \node[labeltext,text=muted] at (1.23,-1.87) {Encode};
+  \node[code,rounded corners=1.5pt,minimum height=5mm,fill=predcode!65,font=\footnotesize]
+    (op) at (1.23,-2.92) {Learned addition $h_\theta$};
+  \draw[draw=ink,line width=.55pt] (eone.south) |- (1.23,-2.45) -| (efour.south);
+  \draw[flow] (1.23,-2.45) -- (op.north);
+
+  \node[code,fill=predcode,minimum width=1cm] (pred) at (1.23,-3.78) {$\hat e_p$};
+  \node[code,fill=refcode,minimum width=1cm] (ref) at (4.65,-3.78) {$e_5$};
+  \draw[flow] (op) -- (pred);
+  \draw[flow] (five) -- node[pos=.54,fill=white,labeltext,text=muted] {Encode} (ref);
+  \node[font=\bfseries\footnotesize,inner xsep=3pt] (match) at (2.94,-3.78) {Exact match?};
+  \draw[ink!60,densely dotted,line width=.6pt] (pred.east) -- (match.west) (match.east) -- (ref.west);
+  \node[labeltext] at (1.23,-4.37) {Predicted code};
+  \node[labeltext] at (4.65,-4.37) {Reference code};
+
+\begin{axis}[
+    at={(7.66cm,-3.76cm)},anchor=south west,
+    width=7.44cm,height=3.43cm,scale only axis,
+    xmin=8,xmax=92,ymin=0,ymax=110,clip mode=individual,
+    xtick={10,20,...,90},ytick={0,25,50,75,100},
+    axis x line*=bottom,axis y line*=left,x axis line style={draw=muted!65},
+    y axis line style={draw=none},y tick style={draw=none},
+    tick style={draw=muted!70},tick align=outside,major tick length=2pt,
+    tick label style={font=\sffamily\footnotesize,text=muted},
+    xlabel={Observed addend pairs (\%)},ylabel={Held-out pairs solved (\%)},
+    label style={font=\sffamily\small},
+    legend style={at={(.994,.02)},anchor=south east,draw=none,fill=none,
+       font=\sffamily\footnotesize,inner sep=1pt,nodes={inner ysep=.5pt},row sep=.3pt},
+    legend cell align=left,
+    ymajorgrids,grid style={draw=rule,line width=.35pt},
+    every axis plot/.append style={line join=round},
+  ]
+  \sdband{no_symmetry}{baselineRed}{\scores}
+  \sdband{elpis}{elpisGreen}{\scores}
+  \sdband{closure}{closureBlue}{\closurescores}
+  \draw[muted!65,densely dotted,line width=.5pt] (axis cs:30,0)--(axis cs:30,103);
+  \addplot[elpisGreen,line width=1.1pt,mark=*,mark size=1.65pt]
+    table[x=train_pct,y=elpis_mean_pct]{\scores};
+  \addlegendentry{ELPIS}
+  \addplot[baselineRed,line width=1.1pt,dash pattern=on 4pt off 2pt,
+      mark=square*,mark size=1.65pt,mark options={solid,fill=white}]
+    table[x=train_pct,y=no_symmetry_mean_pct]{\scores};
+  \addlegendentry{Without symmetry}
+  \addplot[closureBlue,line width=1pt,densely dotted,mark=diamond*,
+      mark size=2.05pt,mark options={solid,fill=white,line width=.7pt}]
+    table[x=train_pct,y=closure_mean_pct]{\closurescores};
+  \addlegendentry{Rule-based deduction}
+  \node[anchor=south,text=elpisGreen,font=\bfseries\small,inner sep=1pt]
+    at (axis cs:30,100) {\labelthirty{\scores}{elpis_mean_pct}};
+  \node[anchor=north west,text=closureBlue,font=\bfseries\small,inner sep=1pt]
+    at (axis cs:30.7,78) {\labelthirty{\closurescores}{closure_mean_pct}};
+  \node[anchor=north,text=baselineRed,font=\bfseries\small,inner sep=1pt]
+    at (axis cs:30,11.5) {\labelthirty{\scores}{no_symmetry_mean_pct}};
+\end{axis}
+\end{tikzpicture}
+\end{document}

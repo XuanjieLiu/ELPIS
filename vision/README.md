@@ -1,51 +1,32 @@
-# ELPIS: visual numerical reasoning
+# Visual numerical reasoning
 
-This directory contains the visual-addition, subtraction-transfer and
-icon-alignment experiments. Configurations use short experiment names such as
-`dots_elpis`, `dots_recon_only` and `icon_alignment`.
+To check the paper results without training, run `python paper/reproduce.py`
+from the repository root. To train models, use this directory as the working
+directory and follow the [reproduction guide](REPRODUCING.md).
 
-- [Experiments and paper figures](EXPERIMENTS.md): all 42 VQ groups, icon alignment,
-  datasets and training schedules.
-- [Reproduction guide](REPRODUCING.md): setup, training, evaluation, outputs and checks.
-- [Data release and generation](DATA.md): the original image archive, checksums,
-  exact split membership, optional fixed-image regeneration and seeded icon exports.
-- [Configuration reference](CONFIGURATION.md): model, loss and training parameters.
+- [Experiment index](EXPERIMENTS.md) identifies the configurations used in each comparison.
+- [Data and checksums](DATA.md) covers the bundled fixed images and online generation.
+- [Configuration reference](CONFIGURATION.md) covers training parameters and loss terms.
 
-## Quick start
+## Run one check
 
-Run the following commands from `ELPIS/vision` after environment setup.
-A CUDA GPU is required for the smoke check.
+After [environment setup](REPRODUCING.md#1-environment), run one optimizer
+update on a CUDA device. Temporary outputs are removed automatically.
 
 ```bash
-# One optimizer update, with automatic removal of temporary outputs.
-python VQ/batch_train.py dots_elpis --smoke-test
-
-# Full workflow for one experiment group; wait for each stage to finish.
-python VQ/batch_train.py dots_elpis
-python VQ/batch_other_task_eval.py dots_elpis
-python VQ/eval_pipeline.py dots_elpis
+python VQ/batch_train.py dots_elpis_train_30pct --smoke-test
 ```
 
-The last three commands depend on preceding outputs; run them in order.
-Full training runs all 20 repetitions. See the reproduction guide for setup and outputs.
+## Main entry points
 
-For the Fig. 2B training-ratio sweep, see [EXPERIMENTS.md](EXPERIMENTS.md#fig-2b-training-ratio-sweep).
-
-## Repository contents
-
-| Path | Contents |
+| Path | Purpose |
 | --- | --- |
-| `VQ/exp/<experiment>/` | Addition and subtraction configurations |
-| `VQ/batch_train.py` | Addition training and one-step smoke option |
-| `VQ/batch_other_task_eval.py` | Subtraction-head training |
-| `VQ/statistic_batch.py` | Fig. 2B statistics from training-time evaluation records |
-| `VQ/eval_pipeline.py` | Addition, matching, orderliness, interpolation and subtraction summaries |
-| `LM_align/exp/icon_alignment/` | Icon-adaptation configuration |
-| `LM_align/batch_train.py` | Icon-adaptation training |
-| `LM_align/statistic_batch.py` | Aggregation of existing training/seen/OOD records |
-| `dataset/` | The 14 bundled numerical image datasets |
-| `LM_align/checkpoints/` | The fixed VQ model used for adaptation |
-| `reproduction/` | Experiment lists, data manifests and data-generation tools |
-
-Dataset paths are relative to this directory. See the reproduction guide for
-training, checkpoint selection and evaluation outputs.
+| `VQ/exp/<experiment>/` | Training and subtraction configurations |
+| `VQ/batch_train.py` | Train the visual model |
+| `VQ/batch_other_task_eval.py` | Train a subtraction readout on the frozen representation |
+| `VQ/eval_pipeline.py --addition-sweep` | Score held-out ordered pairs at each training fraction |
+| `VQ/eval_pipeline.py` | Evaluate matched models, symmetry ablations or additional visual patterns |
+| `LM_align/batch_train.py` | Train icon adapters |
+| `LM_align/statistic_batch.py` | Select epochs and report training-time metrics |
+| `LM_align/evaler.py` | Evaluate retained adapters on paired layouts |
+| `reproduction/` | Experiment lists, data manifests and generation tools |

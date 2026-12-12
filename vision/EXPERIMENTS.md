@@ -1,92 +1,73 @@
-# Experiments and paper correspondence
+# Visual experiment index
 
-All paths below are relative to `vision/`. Each name denotes an experiment group;
-numbered directories `1/`–`20/` denote independent repetitions.
+All paths are relative to `vision/`. Each group under `VQ/exp/` has a
+`train_config.py` and an `other_tasks_config.py`. Repetitions are numbered
+1 through 20. The [run guide](REPRODUCING.md) gives the commands.
 
-## VQ experiments
+## Fig. 2B and Table 1
 
-Each row links to its training configuration. The same directory contains
-`other_tasks_config.py` for subtraction. There are 42 VQ groups, each with 20 repetitions.
+[Fig. 2B groups](reproduction/fig2b_runs.txt) cover two models at nine
+training fractions from 10% to 90%. Each repetition shuffles all 231 ordered
+pairs with seed `20251005 + run`. Fractions use progressively longer prefixes
+of the same ordering, rounding the training count down. Both models and the
+rule-based baseline share each split. Only the remaining pairs are scored.
 
-| Experiment | Dataset | Model / condition | Paper correspondence |
-| --- | --- | --- | --- |
-| [eastern_tally_elpis](VQ/exp/eastern_tally_elpis/train_config.py) | Eastern tally marks | ELPIS (Order A + B) | Figs. S2–S3 |
-| [eastern_tally_no_symmetry](VQ/exp/eastern_tally_no_symmetry/train_config.py) | Eastern tally marks | Without symmetry | Figs. S2–S3 |
-| [eastern_tally_full_data](VQ/exp/eastern_tally_full_data/train_config.py) | Eastern tally marks | Full-data ceiling | Figs. S2–S3 |
-| [eastern_tally_recon_only](VQ/exp/eastern_tally_recon_only/train_config.py) | Eastern tally marks | Reconstruction only | Figs. S2–S3 |
-| [western_tally_elpis](VQ/exp/western_tally_elpis/train_config.py) | Western tally marks | ELPIS (Order A + B) | Figs. S4–S5 |
-| [western_tally_no_symmetry](VQ/exp/western_tally_no_symmetry/train_config.py) | Western tally marks | Without symmetry | Figs. S4–S5 |
-| [western_tally_full_data](VQ/exp/western_tally_full_data/train_config.py) | Western tally marks | Full-data ceiling | Figs. S4–S5 |
-| [western_tally_recon_only](VQ/exp/western_tally_recon_only/train_config.py) | Western tally marks | Reconstruction only | Figs. S4–S5 |
-| [multistyle_elpis](VQ/exp/multistyle_elpis/train_config.py) | 16 shape–colour styles | ELPIS (Order A + B) | Figs. S8–S9 |
-| [multistyle_no_symmetry](VQ/exp/multistyle_no_symmetry/train_config.py) | 16 shape–colour styles | Without symmetry | Figs. S8–S9 |
-| [dots_elpis](VQ/exp/dots_elpis/train_config.py) | Fixed blue dots | ELPIS (Order A + B) | Figs. 2A, 3, S1; A+B reference in S10 |
-| [dots_fullsymm_assoc](VQ/exp/dots_fullsymm_assoc/train_config.py) | Fixed blue dots | FullsymmAssoc | Fig. S10 |
-| [dots_no_symmetry](VQ/exp/dots_no_symmetry/train_config.py) | Fixed blue dots | Without symmetry | Figs. 2A, 3, S1 |
-| [dots_mixed_order](VQ/exp/dots_mixed_order/train_config.py) | Fixed blue dots | Mixed order | Fig. S10 |
-| [dots_order_a](VQ/exp/dots_order_a/train_config.py) | Fixed blue dots | Order A | Fig. S10 |
-| [dots_order_b](VQ/exp/dots_order_b/train_config.py) | Fixed blue dots | Order B | Fig. S10 |
-| [multistyle_full_data](VQ/exp/multistyle_full_data/train_config.py) | 16 shape–colour styles | Full-data ceiling | Figs. S8–S9 |
-| [dots_full_data](VQ/exp/dots_full_data/train_config.py) | Fixed blue dots | Full-data ceiling | Figs. 2A, 3, S1 |
-| [dots_recon_only](VQ/exp/dots_recon_only/train_config.py) | Fixed blue dots | Reconstruction only | Figs. 2A, 3, S1 |
-| [multistyle_recon_only](VQ/exp/multistyle_recon_only/train_config.py) | 16 shape–colour styles | Reconstruction only | Figs. S8–S9 |
-| [blurred_dots_elpis](VQ/exp/blurred_dots_elpis/train_config.py) | Online-blurred blue dots | ELPIS (Order A + B) | Figs. S6–S7 |
-| [blurred_dots_full_data](VQ/exp/blurred_dots_full_data/train_config.py) | Online-blurred blue dots | Full-data ceiling | Figs. S6–S7 |
-| [blurred_dots_no_symmetry](VQ/exp/blurred_dots_no_symmetry/train_config.py) | Online-blurred blue dots | Without symmetry | Figs. S6–S7 |
-| [blurred_dots_recon_only](VQ/exp/blurred_dots_recon_only/train_config.py) | Online-blurred blue dots | Reconstruction only | Figs. S6–S7 |
+| Table 1 and Fig. 3 | Training configuration | Pairs used for training |
+| --- | --- | ---: |
+| ELPIS | [dots_elpis_train_30pct](VQ/exp/dots_elpis_train_30pct/train_config.py) | 69 |
+| Without symmetry | [dots_no_symmetry_train_30pct](VQ/exp/dots_no_symmetry_train_30pct/train_config.py) | 69 |
+| Reconstruction only | [dots_recon_train_30pct](VQ/exp/dots_recon_train_30pct/train_config.py) | 69 |
+| Full-data ceiling | [dots_ceiling_matched](VQ/exp/dots_ceiling_matched/train_config.py) | 231 |
 
-## Fig. 2B: training-ratio sweep
+The first two rows reuse Fig. 2B's 30% models. All rows use the same 162
+addition queries per run. The full-data model has already seen them. All four
+use the same distinct interpolation queries adjacent to the 69 training pairs.
+We train one subtraction head per model on the fixed 152/79 subtraction split.
 
-The 18 configurations compare ELPIS and the no-symmetry baseline at training
-fractions of 10% through 90%. Each repetition randomly partitions the 231 fixed
-blue-dot addition triplets; training uses `int(231 * train_data_ratio)` triplets
-and evaluation uses the remainder.
+## Symmetry ablations
 
-| Training fraction | Without symmetry | ELPIS |
-| --- | --- | --- |
-| 10% | [dots_no_symmetry_train_10pct](VQ/exp/dots_no_symmetry_train_10pct/train_config.py) | [dots_elpis_train_10pct](VQ/exp/dots_elpis_train_10pct/train_config.py) |
-| 20% | [dots_no_symmetry_train_20pct](VQ/exp/dots_no_symmetry_train_20pct/train_config.py) | [dots_elpis_train_20pct](VQ/exp/dots_elpis_train_20pct/train_config.py) |
-| 30% | [dots_no_symmetry_train_30pct](VQ/exp/dots_no_symmetry_train_30pct/train_config.py) | [dots_elpis_train_30pct](VQ/exp/dots_elpis_train_30pct/train_config.py) |
-| 40% | [dots_no_symmetry_train_40pct](VQ/exp/dots_no_symmetry_train_40pct/train_config.py) | [dots_elpis_train_40pct](VQ/exp/dots_elpis_train_40pct/train_config.py) |
-| 50% | [dots_no_symmetry_train_50pct](VQ/exp/dots_no_symmetry_train_50pct/train_config.py) | [dots_elpis_train_50pct](VQ/exp/dots_elpis_train_50pct/train_config.py) |
-| 60% | [dots_no_symmetry_train_60pct](VQ/exp/dots_no_symmetry_train_60pct/train_config.py) | [dots_elpis_train_60pct](VQ/exp/dots_elpis_train_60pct/train_config.py) |
-| 70% | [dots_no_symmetry_train_70pct](VQ/exp/dots_no_symmetry_train_70pct/train_config.py) | [dots_elpis_train_70pct](VQ/exp/dots_elpis_train_70pct/train_config.py) |
-| 80% | [dots_no_symmetry_train_80pct](VQ/exp/dots_no_symmetry_train_80pct/train_config.py) | [dots_elpis_train_80pct](VQ/exp/dots_elpis_train_80pct/train_config.py) |
-| 90% | [dots_no_symmetry_train_90pct](VQ/exp/dots_no_symmetry_train_90pct/train_config.py) | [dots_elpis_train_90pct](VQ/exp/dots_elpis_train_90pct/train_config.py) |
+Tables A.7 and A.8 share the 20 main-text splits. For Table A.7 we refit all
+five models with matched initializations, including A+B. This explains why its
+accuracy can differ from the original ELPIS in Table 1.
 
-Train with `python VQ/batch_train.py <experiment>`. Training records evaluation
-on the held-out split in each repetition's `plus_eval.txt`. After training, run
-`python VQ/statistic_batch.py` to summarize all 18 groups, or pass experiment names
-to summarize selected groups. The results are `statistic_<metric>.txt` files with
-means, standard deviations and per-repetition values.
+| Identity | Configuration |
+| --- | --- |
+| Order A | [dots_ablation_order_a](VQ/exp/dots_ablation_order_a/train_config.py) |
+| Order B | [dots_ablation_order_b](VQ/exp/dots_ablation_order_b/train_config.py) |
+| A+B | [dots_ablation_main](VQ/exp/dots_ablation_main/train_config.py) |
+| Mixed | [dots_ablation_mixed](VQ/exp/dots_ablation_mixed/train_config.py) |
+| All | [dots_ablation_all](VQ/exp/dots_ablation_all/train_config.py) |
 
-## Training schedules
+The [matched group list](reproduction/matched_runs.txt) covers these five
+conditions and all four Table 1 models. The [closure routine](../paper/deduction.py)
+uses the observed triples alone.
 
-`num_epochs` is the exclusive upper bound of the zero-based training loop.
-For example, 50001 preserves epochs 0 through 50000.
+## Other visual patterns
 
-| Family | Addition epochs / batch | Subtraction epochs / heads per addition model |
-| --- | --- | --- |
-| Fixed dots, including symmetry variants | 50001 / 128 | 20001 / 20, except mixed order: 1 head |
-| Fig. 2B training-ratio sweep | 50001 / 128 | 20001 / 20 |
-| Fixed dots, reconstruction only | 50001 / 128 | 10001 / 20 |
-| Eastern and Western tally marks | 50001 / 128 | 20001 / 20 |
-| Multi-style, ELPIS / no symmetry / reconstruction only | 10001 / 256 | 1001 / 1 |
-| Multi-style, full-data ceiling | 5001 / 256 | 1001 / 1 |
-| Online blur, all four models | 4001 / 128 | 801 / 10 |
+For each prefix use the suffixes `_elpis`, `_no_symmetry`, `_recon_only` and
+`_full_data`. The [complete list](reproduction/pattern_runs.txt) has 16 groups.
+Pair counts refer to the sparse split before style expansion. Full-data
+ceilings see all pairs. The pipeline reads head 1 for subtraction.
 
-All additions use learning rate 0.0001; subtraction uses 0.001. Read the configs
-for checkpoint and logging intervals. The evaluation pipeline summarizes
-subtraction head 1 across the 20 addition repetitions.
+| Paper | Prefix | Sparse train / test pairs | Addition epochs / batch | Subtraction epochs / heads |
+| --- | --- | --- | --- | --- |
+| Table A.3 | `eastern_tally` | 68 / 163 | 50001 / 128 | 20001 / 20 |
+| Table A.4 | `western_tally` | 68 / 163 | 50001 / 128 | 20001 / 20 |
+| Table A.5 | `blurred_dots` | 68 / 163 | 4001 / 128 | 801 / 10 |
+| Table A.6 | `multistyle` | 82 / 149 | 10001 / 256, full data 5001 / 256 | 1001 / 1 |
 
-## Icon alignment
+## Icon adaptation
 
-[icon_alignment](LM_align/exp/icon_alignment/config.py) corresponds to main-text
-Fig. 4 and Supplementary Table S2 / Fig. S11. It trains 20 projectors for 30 epochs,
-using frozen DINO features and a trained addition model. Choose a best-performing
-checkpoint from any repetition of the selected addition experiment and set
-`VQSPS.EXP_NAME` and `VQSPS.CHECK_POINT_NAME` in the alignment configuration.
-Training, seen-icon evaluation and unseen-icon evaluation images are synthesized online.
+[icon_alignment](LM_align/exp/icon_alignment/config.py) trains 20 adapters
+for 30 epochs. DINO and the numerical model stay frozen. See the
+[prototype and evaluation notes](../paper/README.md#icons) before using
+an existing adapter.
 
-`LM_align/statistic_batch.py` selects the best training-accuracy epoch
-(excluding epoch 0) and summarizes the 20 repetitions.
+## Additional configurations
+
+The [full index](reproduction/runs.txt) also retains eight earlier fixed-split
+dot-array configurations for compatibility. In particular, `dots_elpis` is the
+fixed-split architecture used for the numerical base in icon adaptation and the
+starting configuration for the [parity-control experiment](../paper/README.md#parity-control).
+The [legacy pipeline list](reproduction/pipeline_runs.txt) contains the 16
+additional pattern groups and those eight earlier dot configurations.

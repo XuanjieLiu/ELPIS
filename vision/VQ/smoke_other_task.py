@@ -17,6 +17,9 @@ def smoke_other_task_step(task, run_name):
     with TemporaryDirectory(prefix='elpis-minus-smoke-') as work_dir:
         try:
             os.chdir(work_dir)
+            # The fast subtraction path uses cached codes during full training.
+            # This minibatch check supplies the image loader directly.
+            task.cached_codes = False
             task.resume()
             task.simple_fc.train()
             before = {name: p.detach().clone() for name, p in task.simple_fc.named_parameters()}

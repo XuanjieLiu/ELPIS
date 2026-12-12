@@ -177,7 +177,11 @@ class DisplayPanel:
 
 
 if __name__ == '__main__':
-    dir = "D:/Projects/Gus Xia/S3Plus/VQ/exp/2023.04.20_100vq_Zc[1]_Zs[0]_edim8_plusUnit128.1_encFc128.1_singleS_plusOnE/1/EvalResults"
+    import argparse
+
+    parser = argparse.ArgumentParser(description="View saved evaluation results.")
+    parser.add_argument("results_dir", help="Path to the run's EvalResults directory")
+    args = parser.parse_args()
 
     win = Tk()
 
@@ -190,6 +194,6 @@ if __name__ == '__main__':
         return int(name.split('.')[0])
 
 
-    irv = ImgRecordVis(win, 'aa', dir, name_filter, name2epoch)
+    irv = ImgRecordVis(win, 'aa', args.results_dir, name_filter, name2epoch)
     print(irv.name_list)
     irv.epoch_update(11800)

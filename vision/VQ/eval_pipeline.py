@@ -1,4 +1,6 @@
 import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[1]))
 import os
 from typing import Dict, Callable, Any
 import torch
@@ -8,7 +10,6 @@ import argparse
 from torchvision import transforms
 from plot_multistyle_zc import MultiStyleZcEvaler
 
-sys.path.append('{}{}'.format(os.path.dirname(os.path.abspath(__file__)), '/../'))
 from common_func import (load_config_from_exp_name, record_num_list, EXP_ROOT, RandomGaussianBlur, make_dataset_trans,
                          find_optimal_checkpoint_num_by_train_config, solve_label_emb_one2one_matching)
 from eval_plus_nd import (VQvaePlusEval, calc_one2one_plus_accu, calc_multi_emb_plus_accu, calc_emb_select_plus_accu,
@@ -98,7 +99,7 @@ def find_all_ckpts(config, exp_path):
     return ckpt_list
 
 
-def save_all_results(pipline_dir, all_results, all_ckpts):
+def save_all_results(pipline_dir, all_results, all_ckpts, std_ddof=1):
     # save all_results to json
     result_path = os.path.join(pipline_dir, 'all_results.json')
     with open(result_path, 'w') as f:
@@ -107,9 +108,9 @@ def save_all_results(pipline_dir, all_results, all_ckpts):
     all_results_summary = {}
     for key, value in all_results.items():
         all_results_summary[key] = {
-            'value': f'{round(np.mean(value), 2)} \\pm {round(np.std(value), 2)}',
+            'value': f'{round(np.mean(value), 2)} \\pm {round(np.std(value, ddof=std_ddof), 2)}',
             'mean': np.mean(value),
-            'std': np.std(value),
+            'std': np.std(value, ddof=std_ddof),
             'max': np.max(value),
             'min': np.min(value),
             'count': len(value),
@@ -127,13 +128,37 @@ def save_all_results(pipline_dir, all_results, all_ckpts):
         json.dump(all_results_details, f, indent=4)
 
 
-def pipeline_eval(exp_name: str):
+def pipeline_eval(exp_name: str, selected_run=None):
     exp_name = resolve_experiment_name(exp_name)
     exp_path = os.path.join(EXP_ROOT, exp_name)
     config = load_config_from_exp_name(exp_name)
+    if 'eval_config' not in config and config.get('is_random_split_data'):
+        raise ValueError('Use --addition-sweep for a sweep-only configuration.')
     eval_config = config['eval_config']
     pipeline_dir = os.path.join(exp_path, eval_config['pipeline_result_path'])
     os.makedirs(pipeline_dir, exist_ok=True)
+    if 'matched_pairs' in eval_config:
+        from eval_matched_pairs import evaluate_run
+        task, = load_config_from_exp_name(exp_name, config_name='other_tasks_config')
+        runs = [selected_run] if selected_run else range(1, config.get('num_repeats', 20) + 1)
+        all_ckpts = [find_ckpt(config, exp_path, str(run)) for run in runs]
+        rows = []
+        for run, ckpt in zip(runs, all_ckpts):
+            row = evaluate_run(config, run, Path(ckpt), task)
+            path = Path(pipeline_dir) / f'run_{run:02d}.json'
+            temp = path.with_suffix('.tmp')
+            temp.write_text(json.dumps(row, separators=(',', ':'), allow_nan=False))
+            temp.replace(path)
+            rows.append(row)
+        if selected_run:
+            return
+        metrics = {key: [r[key] for r in rows] for key in
+                   ('heldout_hard', 'interpolation_train_neighbors_hard', 'orderliness')}
+        metrics['subtraction_final'] = [r['subtraction_correct']/r['subtraction_total'] for r in rows]
+        save_all_results(pipeline_dir, metrics, all_ckpts, std_ddof=1)
+        return
+    if selected_run:
+        raise ValueError('--run is available for matched pairs and addition sweeps')
     all_results = {}
     all_ckpts = find_all_ckpts(config, exp_path)
 
@@ -304,8 +329,21 @@ def pipeline_eval(exp_name: str):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Evaluate selected experiments; defaults to all 24 retained runs.')
     parser.add_argument('run_names', nargs='*', help='Canonical experiment names or historical aliases.')
+    parser.add_argument('--run', type=int, choices=range(1, 21))
+    parser.add_argument('--addition-sweep', action='store_true')
+    parser.add_argument('--checkpoint-index', type=Path, help='Require the original sweep snapshots and verify their hashes.')
     args = parser.parse_args()
+    if (args.run or args.addition_sweep) and not args.run_names:
+        parser.error('Supply an experiment name')
+    if args.checkpoint_index and not args.addition_sweep:
+        parser.error('--checkpoint-index requires --addition-sweep')
     with torch.no_grad():
-        for exp_name in args.run_names or EXP_NAME_LIST:
-            pipeline_eval(exp_name)
+        for name in args.run_names or EXP_NAME_LIST:
+            exp_name = resolve_experiment_name(name)
+            if args.addition_sweep:
+                from eval_matched_pairs import addition_sweep
+                addition_sweep(load_config_from_exp_name(exp_name), Path(EXP_ROOT) / exp_name,
+                               args.checkpoint_index, args.run)
+            else:
+                pipeline_eval(exp_name, args.run)
         print("Pipeline evaluation completed.")

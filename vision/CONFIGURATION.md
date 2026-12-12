@@ -2,7 +2,7 @@
 
 Each VQ experiment has a `train_config.py` for addition and an
 `other_tasks_config.py` for subtraction under `VQ/exp/<experiment>/`.
-[EXPERIMENTS.md](EXPERIMENTS.md) lists the 42 VQ groups and their paper correspondence.
+[EXPERIMENTS.md](EXPERIMENTS.md) lists the 49 VQ groups and their paper correspondence.
 Icon alignment is configured in
 [`LM_align/exp/icon_alignment/config.py`](LM_align/exp/icon_alignment/config.py).
 
@@ -33,6 +33,8 @@ in each experiment's configuration.
 | `is_random_split_data` | Enable a random train/test split of the supplied dataset |
 | `train_data_ratio` | Training fraction for the random split |
 | `random_split_seed` | Optional split seed; the batch launcher adds the repetition number |
+| `initialization_seed` | Base random seed for matched refits and heads, incremented by the repetition number |
+| `cache_frozen_codes` | Cache the fixed numerical inputs for the subtraction readout |
 
 For example, `num_epochs=50001` runs epochs 0 through 50000. Icon alignment uses
 `ALIGN.EPOCHS` for its training duration.

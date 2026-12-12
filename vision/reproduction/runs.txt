@@ -40,3 +40,10 @@ dots_elpis_train_60pct
 dots_elpis_train_70pct
 dots_elpis_train_80pct
 dots_elpis_train_90pct
+dots_recon_train_30pct
+dots_ceiling_matched
+dots_ablation_order_a
+dots_ablation_order_b
+dots_ablation_main
+dots_ablation_mixed
+dots_ablation_all

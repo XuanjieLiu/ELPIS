@@ -6,6 +6,7 @@ CONFIG = {
     'single_img_eval_set_path': f"{data_root}/(0,20)-FixedPos-oneStyle",
     'plus_eval_set_path': f"{data_root}/single_style_pairs(0,20)_tripleSet/test_1",
     'plus_eval_set_path_2': f"{data_root}/single_style_pairs(0,20)_tripleSet/test_2",
+    'random_split_seed': 20251005,  # batch_train adds the one-based run number
     'is_random_split_data': True,  # 是否随机划分数据集. 如果为True, 则eval_data_path, plus_eval_set_path_2会被忽略. 数据从train_data_path中随机划分
     'train_data_ratio': 0.3,  # 如果is_random_split_data为True, 则表示从train_data_path中随机划分出多少比例的数据作为训练集
     'num_content_groups': 2,
@@ -73,5 +74,15 @@ CONFIG = {
             'plus_unit': 1024,
             'n_hidden_layers': 2,
         }
+    },
+}
+
+CONFIG['eval_config'] = {
+    'pipeline_result_path': 'PIPELINE_EVAL',
+    'matched_pairs': {'ratio': 0.3, 'seed': 20251005},
+    'optimal_checkpoint_finding_config': {
+        'record_name': 'Train_record.txt',
+        'keys': ['plus_recon', 'plus_z', 'loss_oper', 'loss_ED'],
+        'iter_after': 0.3,
     },
 }

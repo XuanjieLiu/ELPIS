@@ -22,3 +22,4 @@ CONFIG = [
     },
 
 ]
+CONFIG[0].update(num_heads_per_model=1, initialization_seed=2026120800, cache_frozen_codes=True)

@@ -1,0 +1,16 @@
+eastern_tally_elpis
+eastern_tally_no_symmetry
+eastern_tally_full_data
+eastern_tally_recon_only
+western_tally_elpis
+western_tally_no_symmetry
+western_tally_full_data
+western_tally_recon_only
+multistyle_elpis
+multistyle_no_symmetry
+multistyle_full_data
+multistyle_recon_only
+blurred_dots_elpis
+blurred_dots_full_data
+blurred_dots_no_symmetry
+blurred_dots_recon_only

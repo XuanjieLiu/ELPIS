@@ -1,0 +1,51 @@
+% Run python paper/reproduce.py before compiling.
+% The background is the Cartesian product of the 10 shared scalar embeddings.
+% Each map uses equal physical units on x and y and is scaled to its own dictionary.
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\definecolor{ink}{HTML}{273540}
+\definecolor{grid}{HTML}{A1ACC3}
+\definecolor{pathline}{HTML}{A8C2D3}
+\definecolor{elpis}{HTML}{54A361}
+\definecolor{without}{HTML}{D56B72}
+\definecolor{recon}{HTML}{DEA344}
+\definecolor{ceiling}{HTML}{648BD2}
+% The original figure cycles the numeral colors every ten counts.
+\definecolor{digit0}{HTML}{304BBD}
+\definecolor{digit1}{HTML}{C3760C}
+\definecolor{digit2}{HTML}{187F33}
+\definecolor{digit3}{HTML}{C83A39}
+\definecolor{digit4}{HTML}{803C8D}
+\definecolor{digit5}{HTML}{975145}
+\definecolor{digit6}{HTML}{C24690}
+\definecolor{digit7}{HTML}{626773}
+\definecolor{digit8}{HTML}{3978AA}
+\definecolor{digit9}{HTML}{797917}
+\newcommand{\codemap}[5]{%
+  \begin{scope}[xshift=#1cm]
+    \node[font=\bfseries\small] at (1.79,3.83) {#2};
+    \draw[draw=#3,line width=.62pt] (0,0) rectangle (3.58,3.58);
+    \pgfmathsetmacro{\lower}{min(#4)}
+    \pgfmathsetmacro{\extent}{max(#4)-\lower}
+    \begin{scope}[shift={(.27,.27)}]
+      \foreach \x in {#4}{
+        \foreach \y in {#4}{
+          \fill[grid] ({3.04*(\x-\lower)/\extent},{3.04*(\y-\lower)/\extent}) circle (.5pt);
+        }}
+      \foreach \x/\y [count=\j from 0] in {#5}{
+        \coordinate (z\j) at ({3.04*(\x-\lower)/\extent},{3.04*(\y-\lower)/\extent});}
+      \draw[draw=pathline,line width=.47pt,line join=round] (z0)
+        \foreach \j in {1,...,20}{-- (z\j)};
+      \foreach \j in {0,...,20}{
+        \pgfmathtruncatemacro{\digitindex}{mod(\j,10)}
+        \node[font=\sffamily\bfseries\fontsize{6.3}{7}\selectfont,
+          text=digit\digitindex,fill=white,inner xsep=.12pt,inner ysep=.10pt] at (z\j) {\j};}
+    \end{scope}
+  \end{scope}}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily,text=ink]
+  \input{map-data.tex}
+\end{tikzpicture}
+\end{document}

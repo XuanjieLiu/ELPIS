@@ -359,6 +359,9 @@ class AlignTrain:
 
     def load_model(self, ckpt_path):
         checkpoint = torch.load(ckpt_path, map_location=DEVICE)
+        saved_codes = checkpoint.get('integer_prototypes')
+        if saved_codes is not None and not torch.equal(saved_codes, self.vq_layer.embeddings.weight):
+            raise ValueError("Adapter and base model use different integer codes.")
         self.model_proj.load_state_dict(checkpoint['model_proj_state_dict'])
         if 'model_vision_state_dict' in checkpoint:
             self.model_vision.load_state_dict(checkpoint['model_vision_state_dict'])
@@ -369,6 +372,7 @@ class AlignTrain:
     def save_model(self, ckpt_name):
         ckpt = {
             'model_proj_state_dict': self.model_proj.state_dict(),
+            'integer_prototypes': self.vq_layer.embeddings.weight.detach().clone(),
             'train_step': self.train_step,
             'epoch': self.epoch,
         }

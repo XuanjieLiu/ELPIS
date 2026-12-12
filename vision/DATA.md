@@ -1,8 +1,12 @@
 # Numerical datasets
 
-Use the released **`vision_data.zip`** as the default reproduction input. It contains
-the fixed images and train/test splits used by the visual experiments. The archive is accompanied by
-`vision_data.zip.sha256`.
+The repository includes the full `dataset/` directory. From `vision/`, run
+`python reproduction/data_bundle.py verify` to verify every image. The main
+dot-array experiments use a new random partition of the full 231-pair set per
+run. The counts below describe the underlying image folders. See the
+[experiment index](EXPERIMENTS.md) for the partition used in each comparison.
+
+## Optional ZIP distribution
 
 The ZIP archive is **38,104,876 bytes (38.10 MB)**. Its size includes ZIP
 headers for the many small files and the release manifests; the image payload alone
@@ -12,7 +16,7 @@ The fixed corpus contains **14 directories, 46,155 PNG files and 27,382,562 byte
 of image-file contents** (27.38 MB / 26.11 MiB, before ZIP packaging). Images are
 64×64 RGBA PNGs; the training loaders convert them to RGB.
 
-## Download / unpack / verify
+### Unpack and verify
 
 Place the ZIP and its checksum file alongside `vision/`, then from `vision/`:
 

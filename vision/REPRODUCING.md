@@ -27,14 +27,13 @@ configured credentials.
 
 The [dataset manifest](reproduction/datasets.txt) lists the 14 included directories.
 Paths are derived from each configuration's location.
-For the downloadable `vision_data.zip`, integrity verification and optional
-regeneration, follow [DATA.md](DATA.md). The packaged original files are the default
-reproduction input; generation always writes to a new directory.
+The repository includes the dataset. Check it with
+`python reproduction/data_bundle.py verify`. For optional generation or
+extraction from a separate data bundle, see [DATA.md](DATA.md).
 
-- Fixed blue-dot addition uses 68 training pairs and 101+62 held-out pairs. The
-  full-data ceiling trains on all 231 pairs. Interpolation queries use the fixed
-  68-pair training subset.
-- Tally and multi-style datasets are included. Gaussian blur is applied online.
+- The main experiments draw random partitions of the 231 ordered dot-array
+  pairs. At 30%, 69 pairs are observed and 162 are held out.
+- The additional visual formats have separate fixed splits.
 - Blue-dot subtraction uses 152 training and 79 held-out pairs.
 - Icon images are generated online with the bundled emoji font.
 
@@ -45,33 +44,19 @@ machine or call `load_dino_vit_s8(checkpoint_path=...)` with a local checkpoint.
 The official download URL and pinned SHA-256 prefix are in
 [`loader_dino.py`](LM_align/loader_dino.py).
 
-For icon alignment, choose a best-performing checkpoint from any repetition of
-a trained addition experiment. In
-[`LM_align/exp/icon_alignment/config.py`](LM_align/exp/icon_alignment/config.py),
-set `VQSPS.EXP_NAME` to the experiment name and `VQSPS.CHECK_POINT_NAME` to
-`<repetition>/checkpoint_<epoch>.pt`. For example:
-
-```python
-'VQSPS': {
-    'EXP_NAME': 'dots_elpis',
-    'CHECK_POINT_NAME': '1/checkpoint_48000.pt',
-},
-```
-
-The example reads `VQ/exp/dots_elpis/1/checkpoint_48000.pt`. A pretrained example
-and the icon font are included in the [asset manifest](reproduction/lm_align_assets.txt).
-
-The `VQ/exp` directories contain experiment configurations. Training creates the
-checkpoints and records used by evaluation. To evaluate existing trained models,
-place their checkpoints and records under `VQ/exp/<experiment>/<repetition>/`
-using the filenames shown below.
+The [icon configuration](LM_align/exp/icon_alignment/config.py) first looks
+for `VQ/exp/dots_elpis/1/checkpoint_48000.pt` and falls back to the bundled
+example under `LM_align/checkpoints/vqsps/`. Change the experiment and
+checkpoint fields together to train with another numerical model. The
+[asset manifest](reproduction/lm_align_assets.txt) lists both the bundled
+example and the font.
 
 ## 3. Fast execution checks
 
 A check of one addition minibatch requires no trained checkpoint:
 
 ```bash
-python VQ/batch_train.py dots_elpis --smoke-test
+python VQ/batch_train.py dots_elpis_train_30pct --smoke-test
 ```
 
 It runs one loss calculation, backward pass and Adam update, checks finite values and
@@ -86,135 +71,116 @@ A subtraction check needs addition repetition 1's selected checkpoint and traini
 record:
 
 ```bash
-python VQ/batch_other_task_eval.py dots_elpis --smoke-test
+python VQ/batch_other_task_eval.py dots_elpis_train_30pct --smoke-test
 ```
 
 It performs one training and one evaluation minibatch in a temporary directory;
 the supplied pretrained inputs are retained.
 
-## 4. Addition → subtraction → evaluation
+## 4. Addition, subtraction and evaluation
 
-For one experiment group, run each stage after the preceding stage completes:
+### One matched repetition
 
-```bash
-python VQ/batch_train.py dots_elpis
-python VQ/batch_other_task_eval.py dots_elpis
-python VQ/eval_pipeline.py dots_elpis
-```
-
-Each training command covers all 20 addition repetitions. Subtraction-head counts
-and schedules differ by family; see [EXPERIMENTS.md](EXPERIMENTS.md). For the 24 fixed-split groups, use
-`reproduction/pipeline_runs.txt` and apply this three-stage sequence to each group.
-The complete list of 42 groups is in `reproduction/runs.txt`. Choose concurrency to fit your available resources.
-
-You can pass multiple short names to the training, subtraction and evaluation
-entry points. VQ evaluation without names evaluates the 24 fixed-split groups:
+Use an initially empty run directory. Each of the following commands depends
+on the preceding one. They train one visual model, fit one subtraction
+readout and evaluate both.
 
 ```bash
-python VQ/eval_pipeline.py
+name=dots_elpis_train_30pct
+python VQ/batch_train.py "$name" --run 1
+python VQ/batch_other_task_eval.py "$name" --run 1
+python VQ/eval_pipeline.py "$name" --run 1
 ```
 
-Prepare each group's trained checkpoints and subtraction records before running
-the full pipeline.
+The per-run result is `VQ/exp/dots_elpis_train_30pct/PIPELINE_EVAL/run_01.json`.
+Omit `--run` to process all 20 repetitions and produce the group summaries.
+A full matched run has 50,001 visual updates and 20,001 readout epochs.
+Training can resume from the saved state. Both batch trainers recreate Adam
+on restart.
 
-### Fig. 2B: training-ratio sweep
+### Complete sweep, matched models and ablations
 
-Train the 18 groups listed in `reproduction/fig2b_runs.txt`:
+Run the following stages in order in Bash. The two 30% sweep groups are
+reused directly for Table 1. The five ablations are separate refits. The
+commands cover 25 visual groups with 20 repetitions each and can take
+substantial GPU time. You can distribute training over groups and repetitions.
+Once all required checkpoints exist, run the evaluation commands without
+`--run` to produce complete outputs.
 
 ```bash
-while IFS= read -r run; do
-    python VQ/batch_train.py "$run"
-done < reproduction/fig2b_runs.txt
-python VQ/statistic_batch.py
+python VQ/batch_train.py $(cat reproduction/fig2b_runs.txt)
+python VQ/batch_train.py dots_recon_train_30pct dots_ceiling_matched \
+  dots_ablation_order_a dots_ablation_order_b dots_ablation_main dots_ablation_mixed dots_ablation_all
+python VQ/batch_other_task_eval.py $(cat reproduction/matched_runs.txt)
+python VQ/eval_pipeline.py --addition-sweep $(cat reproduction/fig2b_runs.txt)
+python VQ/eval_pipeline.py $(cat reproduction/matched_runs.txt)
+python ../paper/reproduce.py --exp-root VQ/exp --out ../paper/output/retrained
+python ../paper/figures/plot_interpolation.py --results VQ/exp \
+  --output ../paper/output/retrained/interpolation-trajectories.pdf
 ```
 
-For a single group:
+Re-evaluation uses the same seeded split as training. `--addition-sweep`
+writes `PIPELINE_EVAL/addition_sweep.json`. Matched evaluation scores
+each pair by exact code equality, writes per-query predictions, measures
+orderliness and checks the final subtraction readout against its log. With
+`--exp-root` the analysis script processes only the new dot-array groups.
+The split seeds reproduce the same test items. New network initializations
+and hardware can change the learned models.
+
+### Checkpoint selection
+
+Models and logs live in `VQ/exp/<group>/<run>/`. Keep `Train_record.txt`
+and the numbered `checkpoint_<epoch>.pt` files. A local
+`specific_checkpoint.txt` with an integer epoch overrides automatic
+selection. The subtraction readout lives in `<run>/1/`. The matched
+training and evaluation stages use the same visual checkpoint selection
+rule. The original sweep can be checked by adding
+`--checkpoint-index ../paper/results/sweep-checkpoints.csv` to the
+`--addition-sweep` command when the original snapshots are available.
+This verifies their hashes and will reject freshly trained snapshots.
+
+### Other visual patterns
 
 ```bash
-python VQ/batch_train.py dots_elpis_train_10pct
-python VQ/statistic_batch.py dots_elpis_train_10pct
+python VQ/batch_train.py $(cat reproduction/pattern_runs.txt)
+python VQ/batch_other_task_eval.py $(cat reproduction/pattern_runs.txt)
+python VQ/eval_pipeline.py $(cat reproduction/pattern_runs.txt)
 ```
 
-Each repetition trains on a random subset of the 231 addition triplets and
-records held-out metrics in `plus_eval.txt`. Statistics use those records at
-the selected checkpoint and write `statistic_<metric>.txt` under each group.
-See [the experiment table](EXPERIMENTS.md#fig-2b-training-ratio-sweep) for the ratios.
-
-### Inputs, checkpoint selection and outputs
-
-For `dots_elpis`, the main files are:
-
-```text
-VQ/exp/dots_elpis/
-  train_config.py
-  other_tasks_config.py
-  1/ ... 20/
-    Train_record.txt
-    Eval_record.txt
-    checkpoint_<epoch>.pt
-    curr_model.pt
-    1/ ... <num_heads_per_model>/
-      minus_16_1.1_train_record.txt
-      minus_16_1.1_eval_record.txt
-      minus_16_1.1_minus_model.pt
-  PIPELINE_EVAL/
-    all_results.json
-    all_results_summary.json
-    all_results_details.json
-    orderliness/
-```
-
-`all_results.json` contains per-repetition values; the summary includes mean, standard
-deviation, extrema and count. The details file records selected checkpoint filenames.
-Additional training plots and records are written under each repetition.
-
-The pipeline chooses checkpoints using
-`eval_config.optimal_checkpoint_finding_config` in `train_config.py`. Subtraction
-uses its own selection config, or the defaults in `VQ/common_func.py`. A repetition-local
-`specific_checkpoint.txt` overrides selection and contains an integer epoch number.
-Thus checkpoints may differ between pipeline and subtraction unless deliberately
-specified. Keep `Train_record.txt` when distributing selected checkpoints.
-
-Output metric names and definitions:
-
-| Output key pattern | Actual computation |
-| --- | --- |
-| `eval_set_one2n_accu` | Majority-vote code-to-label addition accuracy |
-| `eval_set_one2one_accu` | Hungarian code-to-label addition accuracy |
-| `eval_set_emb_select_accu` | Nearest sampled candidate-code accuracy |
-| `orderliness` | Label-ordered nearest-neighbour score |
-| `train_interpolate_modedict` | Interpolation with majority-vote labels |
-| `train_interpolate_selection` | Interpolation with sampled candidate matching |
-| `substraction_one` | Subtraction head 1 across the 20 addition repetitions |
-
-Prefixes come from the config's evaluation `name` values. Keys containing `cycle`
-use decode–encode predictions. Keep these variants distinct when comparing results.
-
-### Runtime and resuming
-
-Full training runs 20 repetitions sequentially.
-
-Re-running a training command uses the existing records/current model to resume.
-Addition and subtraction recreate their Adam optimizer when resuming.
+The fixed-format pipeline writes `all_results.json`, `all_results_details.json`
+and `all_results_summary.json` under each group's `PIPELINE_EVAL/`. See the
+[field mapping](../paper/README.md#other-visual-patterns) and
+[experiment index](EXPERIMENTS.md#other-visual-patterns).
 
 ## 5. Icon adaptation
 
 ```bash
 python LM_align/batch_train.py icon_alignment
 python LM_align/statistic_batch.py icon_alignment
+python LM_align/evaler.py icon_alignment --seed 0
 ```
 
-Training produces, for each repetition under `LM_align/exp/icon_alignment/`,
-`Train_record.txt`, `Val_record.txt`, `Val_ood_record.txt` and model checkpoints.
-It uses 20 repetitions and 30 epochs with online training/seen/unseen icon images.
+Training produces 20 adapters and their training and validation records.
+`statistic_batch.py` selects the highest training accuracy after epoch 0 for
+each run and writes `all_results_details.json` in `LM_align/exp/icon_alignment/`.
+`evaler.py` retains runs above 0.40 at the selected epoch, generates paired
+seen and unseen layouts and writes `eval_results.json`. The frozen DINO
+features are reused across all selected adapters. For a small test use
+`--run N --samples 128 --output /path/to/partial.json` with a retained run.
 
-`statistic_batch.py` reads these three records at the epoch with the highest training
-accuracy (excluding epoch 0). It writes `all_results.json`,
-`all_results_summary.json` and `all_results_details.json` at the group root.
-It summarizes all 20 repetitions from their recorded metrics.
+Always keep the numerical base fixed when training and evaluating an
+adapter. Newly saved adapters include the associated ordered prototypes
+and loading checks them. For the original paper adapters only, the following
+command decodes against their archived numerical prototypes. It requires
+the original adapter files and their selection records. Fresh layouts have a
+different random draw from the archived evaluation.
 
-## 6. Checking execution
+```bash
+python LM_align/evaler.py icon_alignment --seed 0 \
+  --reference-codes ../paper/results/icon-prototypes.json \
+  --output ../paper/output/icon-resampled.json
+```
 
-Successful smoke checks print `SMOKE PASS` and leave no training artifacts.
-Full evaluation writes per-repetition metrics, aggregate statistics and selected
-checkpoint filenames to the experiment's `PIPELINE_EVAL/` directory.
+To reproduce the published table without checkpoints use
+`python ../paper/reproduce.py`. See [icon results](../paper/README.md#icons)
+for the differences between the training logs and paired test scores.

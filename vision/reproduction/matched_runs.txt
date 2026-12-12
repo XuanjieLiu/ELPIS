@@ -1,0 +1,9 @@
+dots_elpis_train_30pct
+dots_no_symmetry_train_30pct
+dots_recon_train_30pct
+dots_ceiling_matched
+dots_ablation_order_a
+dots_ablation_order_b
+dots_ablation_main
+dots_ablation_mixed
+dots_ablation_all

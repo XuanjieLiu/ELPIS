@@ -26,3 +26,5 @@ wandb/
 
 # Distribute the data ZIP as a release asset; keep its checksum in Git.
 /vision_data.zip
+/paper/output/
+/vision/LM_align/exp/*/eval_results.json
